@@ -18,7 +18,7 @@
 
 ## 使用
 
-直接用浏览器打开 `index.html`，或者访问 GitHub Pages 地址。没有构建步骤，也没有依赖。
+直接用浏览器打开 `index.html`，或者访问 GitHub Pages：https://a-y-qi.github.io/daniel-fellowship-attendance/没有构建步骤，也没有依赖。
 
 ## 扩展
 
