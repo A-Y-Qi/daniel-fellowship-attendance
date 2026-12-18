@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>团契考勤 · 网页原型</title>
+<style>
+:root{
+  --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#6b7280; --line:#e5e7eb;
+  --accent:#2f6fde; --accent-soft:#e8f0fd; --ok:#16a34a; --ok-soft:#dcfce7; --warn:#b45309; --warn-soft:#fef3c7; --bad:#b91c1c;
+  --radius:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.bar{max-width:1200px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar h1{font-size:17px;margin:0;font-weight:650}
+.bar .tag{font-size:12px;color:var(--warn);background:var(--warn-soft);padding:2px 8px;border-radius:99px}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{border:0;background:none;padding:8px 12px;border-radius:8px;font:inherit;color:var(--muted);cursor:pointer}
+nav button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+input,select,textarea{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);min-width:0}
+input[type=search]{min-width:180px}
+button.btn{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+button.btn:hover{border-color:#cbd2dc}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{color:var(--bad)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+h2{font-size:16px;margin:0 0 10px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:8px;max-height:70vh;background:#fff}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}
+th{background:#f9fafb;position:sticky;top:0;z-index:2;font-weight:600;font-size:13px;color:#374151;cursor:pointer;user-select:none}
+th.nosort{cursor:default}
+td.sticky,th.sticky{position:sticky;left:0;background:#fff;z-index:1;border-right:1px solid var(--line)}
+th.sticky{z-index:3;background:#f9fafb}
+tr:hover td{background:#fafbfc}
+td.c{text-align:center}
+.cell{width:26px;height:26px;border-radius:6px;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:#fff}
+.cell.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:#f1f3f6;color:#374151}
+.pill.new{background:var(--accent-soft);color:var(--accent)}
+.pill.care{background:var(--warn-soft);color:var(--warn)}
+.rate{font-variant-numeric:tabular-nums}
+.rate.lo{color:var(--bad)} .rate.hi{color:var(--ok)}
+/* check-in */
+.checkhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.count{font-size:28px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.grouptitle{margin:16px 0 8px;font-weight:600;color:#374151;display:flex;align-items:center;gap:8px}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.name{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;font:inherit;min-height:52px;display:flex;flex-direction:column;justify-content:center}
+.name .cn{font-size:12px;color:var(--muted)}
+.name.on{background:var(--ok-soft);border-color:var(--ok)}
+.name.on::after{content:"✓ 已到";font-size:12px;color:var(--ok);font-weight:600}
+/* stats */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.kpi .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:13px;color:var(--muted)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:180px;padding-top:22px;overflow-x:auto}
+.bars .b{flex:0 0 22px;background:var(--accent);border-radius:4px 4px 0 0;position:relative;min-height:2px}
+.bars .b:hover{background:#1d4fb0}
+.bars .b span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:800px){.grid2{grid-template-columns:1fr}}
+.hbar{display:flex;align-items:center;gap:8px;margin:6px 0}
+.hbar .t{width:70px;font-size:13px}
+.hbar .track{flex:1;background:#eef0f3;border-radius:99px;height:12px;overflow:hidden}
+.hbar .fill{height:100%;background:var(--accent)}
+.hbar .n{width:46px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+/* modal */
+dialog{border:0;border-radius:14px;padding:0;max-width:560px;width:94vw;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(15,20,30,.35)}
+dialog form{padding:18px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.fields .full{grid-column:1/-1}
+.menu{position:absolute;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:8px;z-index:50;max-height:60vh;overflow:auto;min-width:200px}
+.menu label{display:flex;gap:8px;align-items:center;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:14px}
+.menu label:hover{background:#f3f4f6}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:8px 16px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:100}
+.toast.show{opacity:1}
+.hidden{display:none!important}
+@media (max-width:600px){
+  main{padding:10px}
+  .bar h1{font-size:15px}
+  nav{width:100%;margin-left:0;justify-content:space-between}
+  nav button{padding:8px 4px;flex:1;white-space:nowrap;font-size:14px}
+  .fields{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>团契考勤</h1>
+    <span class="tag" title="数据只保存在这台设备的浏览器里">原型 · 数据存本机</span>
+    <nav id="nav">
+      <button data-tab="checkin" class="on">打卡</button>
+      <button data-tab="people">名单</button>
+      <button data-tab="matrix">出席表</button>
+      <button data-tab="stats">统计</button>
+      <button data-tab="data">导入导出</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- 打卡 -->
+  <section id="tab-checkin">
+    <div class="card">
+      <div class="checkhead">
+        <select id="ciEvent" class="grow" aria-label="选择聚会"></select>
+        <button class="btn" id="ciNewEvent">+ 新聚会</button>
+        <button class="btn" id="ciNewPerson">+ 新朋友</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input type="search" id="ciSearch" class="grow" placeholder="搜索名字 / 中文名">
+        <select id="ciScope">
+          <option value="active">只看在团契的</option>
+          <option value="all">所有人</option>
+        </select>
+        <div><span class="count" id="ciCount">0</span> <span class="muted">人已到</span></div>
+      </div>
+    </div>
+    <div id="ciList"></div>
+  </section>
+
+  <!-- 名单 -->
+  <section id="tab-people" class="hidden">
+    <div class="card">
+      <div class="row">
+        <input type="search" id="pSearch" class="grow" placeholder="搜索">
+        <select id="pGroup"></select>
+        <select id="pRole"></select>
+        <select id="pStatus"></select>
+        <select id="pStage"></select>
+        <button class="btn" id="pCols">列 ▾</button>
+        <button class="btn primary" id="pAdd">+ 新朋友</button>
+      </div>
+      <div class="small muted" style="margin-top:8px">点表头排序，点名字编辑。筛选和列选择只影响你自己这台设备。</div>
+    </div>
+    <div class="tablewrap"><table id="pTable"></table></div>
+    <div class="small muted" id="pFoot" style="margin-top:6px"></div>
+  </section>
+
+  <!-- 出席表 -->
+  <section id="tab-matrix" class="hidden">
+    <div class="card">
+      <div class="row">
+        <input type="search" id="mSearch" class="grow" placeholder="搜索名字">
+        <select id="mGroup"></select>
+        <select id="mType"></select>
+        <select id="mRange">
+          <option value="8">最近 8 次</option>
+          <option value="16">最近 16 次</option>
+          <option value="all">全部</option>
+        </select>
+        <button class="btn" id="mCols">信息列 ▾</button>
+      </div>
+      <div class="small muted" style="margin-top:8px">点格子直接改出席。</div>
+    </div>
+    <div class="tablewrap"><table id="mTable"></table></div>
+  </section>
+
+  <!-- 统计 -->
+  <section id="tab-stats" class="hidden">
+    <div class="card row">
+      <span class="muted">统计范围</span>
+      <select id="sRange">
+        <option value="4">最近 4 次</option>
+        <option value="8" selected>最近 8 次</option>
+        <option value="all">全部</option>
+      </select>
+      <select id="sType"></select>
+    </div>
+    <div class="kpis" id="sKpis"></div>
+    <div class="card"><h2>每场人数</h2><div class="bars" id="sBars"></div><div class="small muted" id="sBarsNote"></div></div>
+    <div class="grid2">
+      <div class="card"><h2>各组出席率</h2><div id="sGroups"></div></div>
+      <div class="card"><h2>各类聚会平均人数</h2><div id="sTypes"></div></div>
+    </div>
+    <div class="card"><h2>需要关心：连续缺席 3 次及以上</h2><div class="tablewrap" style="max-height:none"><table id="sAbsent"></table></div></div>
+  </section>
+
+  <!-- 导入导出 -->
+  <section id="tab-data" class="hidden">
+    <div class="card">
+      <h2>导出</h2>
+      <div class="row">
+        <button class="btn" id="exMatrix">出席表（CSV，可用 Excel / Google 表格打开）</button>
+        <button class="btn" id="exPeople">名单（CSV）</button>
+        <button class="btn" id="exLog">出席流水账（CSV）</button>
+        <button class="btn" id="exJson">完整备份（JSON）</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>导入</h2>
+      <p class="small muted">支持两种格式：本原型导出的 JSON 备份（整份替换），或者“宽表”CSV：每人一行，前面是信息列，后面每列表头是“月/日 聚会名”（比如 <code>12/4 查经</code>），出席填 1。和原来的 Google 表格一样，可以直接从表格里“下载为 CSV”再导入。</p>
+      <div class="row">
+        <input type="file" id="imFile" accept=".csv,.json,text/csv,application/json">
+        <label class="small"><input type="number" id="imYear" style="width:90px"> 年（CSV 表头没写年份时用）</label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>示例数据</h2>
+      <p class="small muted">现在的数据是随机生成的假名字，只用来演示。</p>
+      <div class="row">
+        <button class="btn" id="resetDemo">重新生成示例数据</button>
+        <button class="btn danger" id="clearAll">清空所有数据</button>
+      </div>
+    </div>
+    <div class="card small muted">
+      <h2 style="color:var(--ink)">关于这个原型</h2>
+      纯前端，托管在 GitHub Pages，数据保存在当前浏览器（localStorage）。换设备或换浏览器看不到彼此的数据，所以多人共用前需要接一个共享后端（比如 Google 表格 + Apps Script）。这个版本用来对比体验。
+    </div>
+  </section>
+</main>
+
+<!-- 新朋友 / 编辑 -->
+<dialog id="dlgPerson">
+  <form method="dialog" id="fPerson">
+    <h2 id="dlgPersonTitle">新朋友</h2>
+    <div class="fields">
+      <label>名字 *<input name="name" required></label>
+      <label>中文名<input name="cn"></label>
+      <label>小组<select name="group"></select></label>
+      <label>身份<select name="role"></select></label>
+      <label>性别<select name="gender"><option value=""></option><option>M</option><option>F</option></select></label>
+      <label>年龄段<select name="ageBand"></select></label>
+      <label>慕道友<select name="seeker"><option value="No">No</option><option value="Yes">Yes</option></select></label>
+      <label>定位<select name="status"></select></label>
+      <label>Stage<select name="stage"></select></label>
+      <label>谁带来的<input name="friendOf"></label>
+      <label class="full">PoC（关顾同工）<input name="poc"></label>
+      <label class="full">备注<textarea name="note" rows="2"></textarea></label>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button type="button" class="btn danger hidden" id="pDelete">删除</button>
+      <span class="grow"></span>
+      <button value="cancel" class="btn" formnovalidate>取消</button>
+      <button value="ok" class="btn primary" id="pSave">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 新聚会 -->
+<dialog id="dlgEvent">
+  <form method="dialog" id="fEvent">
+    <h2>新聚会</h2>
+    <div class="fields">
+      <label>日期<input type="date" name="date" required></label>
+      <label>类型<select name="type"></select></label>
+      <label class="full">名称（可选）<input name="title" placeholder="比如 圣诞排练一"></label>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <span class="grow"></span>
+      <button value="cancel" class="btn" formnovalidate>取消</button>
+      <button value="ok" class="btn primary">创建</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- 配置：选项都放这里，方便扩展 ---------- */
+const CONFIG = {
+  groups: ["1", "2", "3"],
+  roles: ["成员", "职员", "组长", "辅导"],
+  statuses: ["团契", "暂离", "其他团契"],
+  stages: ["正常", "特别关顾", "新朋友"],
+  ageBands: ["", "18-25", "25-30", "30+"],
+  eventTypes: ["查经", "读书会", "祷告会", "敬拜", "外展", "Outing", "特别聚会"],
+  activeStatus: "团契",
+};
+const STORE_KEY = "fellowship-attendance-v1";
+const PREF_KEY = "fellowship-attendance-prefs-v1";
+
+/* ---------- 工具 ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = p => p + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const fmtDate = d => { const [y, m, dd] = d.split("-"); return `${+m}/${+dd}`; };
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 1800); }
+function fillSelect(sel, opts, allLabel) {
+  sel.innerHTML = (allLabel ? `<option value="">${esc(allLabel)}</option>` : "") +
+    opts.map(o => typeof o === "string" ? `<option value="${esc(o)}">${esc(o || "—")}</option>` : `<option value="${esc(o.v)}">${esc(o.t)}</option>`).join("");
+}
+
+/* ---------- 数据 ---------- */
+let db = load();
+let prefs = Object.assign({ pCols: null, mCols: ["group"], ciEvent: null }, JSON.parse(localStorage.getItem(PREF_KEY) || "{}"));
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(STORE_KEY)); if (d && d.people && d.events && d.att) return d; } catch (e) {}
+  return demoData();
+}
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
+function savePrefs() { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); }
+const eventsSorted = () => [...db.events].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)); // 新 → 旧
+const eventLabel = e => `${fmtDate(e.date)} ${e.title || e.type}`;
+const present = (eid, pid) => !!(db.att[eid] && db.att[eid][pid]);
+function setPresent(eid, pid, v) {
+  db.att[eid] = db.att[eid] || {};
+  if (v) db.att[eid][pid] = 1; else delete db.att[eid][pid];
+  save();
+}
+const countEvent = eid => Object.keys(db.att[eid] || {}).length;
+
+/* 每人统计：总出席、最近 n 次出席率、连续缺席 */
+function personStats(p, evs) {
+  const joined = p.joined || "0000";
+  const relevant = evs.filter(e => e.date >= joined);
+  let total = 0, streak = 0, streakDone = false, lastSeen = null;
+  for (const e of relevant) {
+    const on = present(e.id, p.id);
+    if (on) { total++; if (!lastSeen) lastSeen = e.date; }
+    if (!streakDone) { if (on) streakDone = true; else streak++; }
+  }
+  const last4 = relevant.slice(0, 4);
+  const r4 = last4.length ? pct(last4.filter(e => present(e.id, p.id)).length, last4.length) : null;
+  return { total, r4, streak, lastSeen, n: relevant.length };
+}
+
+/* ---------- 示例数据（随机假名字） ---------- */
+function demoData() {
+  const en = ["Aaron","Bella","Caleb","Daisy","Ethan","Faith","Gavin","Hannah","Ian","Joy","Kevin","Luna","Mason","Nora","Owen","Grace","Peter","Ruth","Sam","Tina","Victor","Wendy","Leo","Yuki","Zach","Amy","Ben","Chloe","Daniel","Eva","Felix","Gina"];
+  const sur = "王李张刘陈杨黄赵吴周徐孙马朱胡郭何林";
+  const giv = "子涵浩然雨欣思远嘉怡宇轩梓萱俊杰诗琪明哲晓彤文博佳慧天佑";
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const people = en.map((n, i) => {
+    const role = i < 3 ? "组长" : i < 6 ? "职员" : i < 8 ? "辅导" : "成员";
+    const isNew = i >= 28;
+    return {
+      id: "P" + String(i + 1).padStart(4, "0"), name: n,
+      cn: pick(sur) + pick(giv) + pick(giv), role, group: CONFIG.groups[i % 3],
+      seeker: (i % 7 === 0 && role === "成员") || isNew ? "Yes" : "No",
+      gender: i % 2 ? "F" : "M", ageBand: pick(["18-25", "25-30", "30+"]),
+      status: i === 20 || i === 24 ? "暂离" : i === 26 ? "其他团契" : "团契",
+      stage: isNew ? "新朋友" : i === 17 ? "特别关顾" : "正常",
+      poc: isNew ? pick(en.slice(0, 8)) : "", friendOf: isNew ? pick(en.slice(0, 20)) : "",
+      joined: isNew ? "2026-11-01" : "2026-01-01", note: "",
+    };
+  });
+  const types = ["查经", "读书会", "查经", "祷告会", "读书会", "查经", "敬拜", "Outing", "外展"];
+  const events = []; const att = {};
+  let d = new Date("2026-09-04T12:00:00");
+  for (let k = 0; k < 15; k++) {
+    const date = d.toISOString().slice(0, 10);
+    const e = { id: "E" + date.replace(/-/g, ""), date, type: types[k % types.length], title: "" };
+    events.push(e); att[e.id] = {};
+    people.forEach((p, i) => {
+      if (date < p.joined) return;
+      let prob = p.role !== "成员" ? 0.9 : 0.65;
+      if (p.status !== "团契") prob = date > "2026-10-15" ? 0.05 : 0.5;
+      if (p.stage === "特别关顾" && date > "2026-11-01") prob = 0.05;
+      if (e.type === "Outing") prob += 0.15;
+      if (rnd() < prob) att[e.id][p.id] = 1;
+    });
+    d.setDate(d.getDate() + 7);
+  }
+  events[events.length - 1].title = "圣诞排练";
+  return { version: 1, people, events, att };
+}
+
+/* ---------- 导航 ---------- */
+let tab = "checkin";
+$("#nav").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  tab = b.dataset.tab;
+  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("main > section").forEach(s => s.classList.toggle("hidden", s.id !== "tab-" + tab));
+  render();
+});
+function render() { ({ checkin: renderCheckin, people: renderPeople, matrix: renderMatrix, stats: renderStats, data: () => {} })[tab](); }
+
+/* ---------- 打卡 ---------- */
+function renderCheckin() {
+  const evs = eventsSorted();
+  const sel = $("#ciEvent");
+  fillSelect(sel, evs.map(e => ({ v: e.id, t: eventLabel(e) + `（${countEvent(e.id)} 人）` })));
+  if (!evs.length) { $("#ciList").innerHTML = `<div class="card muted">还没有聚会，先点“+ 新聚会”。</div>`; $("#ciCount").textContent = 0; return; }
+  if (!prefs.ciEvent || !db.events.some(e => e.id === prefs.ciEvent)) prefs.ciEvent = evs[0].id;
+  sel.value = prefs.ciEvent;
+  const eid = prefs.ciEvent;
+  const q = $("#ciSearch").value.trim().toLowerCase();
+  const scope = $("#ciScope").value;
+  let list = db.people.filter(p => (scope === "all" || p.status === CONFIG.activeStatus || present(eid, p.id)));
+  if (q) list = list.filter(p => (p.name + " " + p.cn).toLowerCase().includes(q));
+  const groups = [...new Set([...CONFIG.groups, ...list.map(p => p.group)])];
+  let html = "";
+  for (const g of groups) {
+    const ps = list.filter(p => p.group === g).sort((a, b) => a.name.localeCompare(b.name));
+    if (!ps.length) continue;
+    const n = ps.filter(p => present(eid, p.id)).length;
+    html += `<div class="grouptitle">${g ? esc(g) + " 组" : "未分组"} <span class="pill">${n}/${ps.length}</span></div><div class="names">` +
+      ps.map(p => `<button class="name ${present(eid, p.id) ? "on" : ""}" data-pid="${p.id}">
+        <span>${esc(p.name)} ${p.stage === "新朋友" ? '<span class="pill new">新</span>' : ""}</span><span class="cn">${esc(p.cn)}</span></button>`).join("") + `</div>`;
+  }
+  $("#ciList").innerHTML = html || `<div class="card muted">没找到。可以点“+ 新朋友”添加。</div>`;
+  $("#ciCount").textContent = countEvent(eid);
+}
+$("#ciEvent").addEventListener("change", e => { prefs.ciEvent = e.target.value; savePrefs(); renderCheckin(); });
+$("#ciSearch").addEventListener("input", renderCheckin);
+$("#ciScope").addEventListener("change", renderCheckin);
+$("#ciList").addEventListener("click", e => {
+  const b = e.target.closest(".name"); if (!b) return;
+  const pid = b.dataset.pid, eid = prefs.ciEvent;
+  setPresent(eid, pid, !present(eid, pid));
+  renderCheckin();
+});
+$("#ciNewEvent").addEventListener("click", () => openEvent());
+$("#ciNewPerson").addEventListener("click", () => openPerson(null, true));
+
+/* ---------- 名单 ---------- */
+const P_COLS = [
+  { k: "name", t: "名字", fixed: true },
+  { k: "cn", t: "中文名" }, { k: "group", t: "小组" }, { k: "role", t: "身份" }, { k: "seeker", t: "慕道友" },
+  { k: "gender", t: "性别" }, { k: "ageBand", t: "年龄段" }, { k: "status", t: "定位" }, { k: "stage", t: "Stage" },
+  { k: "poc", t: "PoC" }, { k: "friendOf", t: "谁带来的" }, { k: "joined", t: "加入日期" },
+  { k: "_r4", t: "近4次出席率" }, { k: "_total", t: "共出席" }, { k: "_streak", t: "连续缺席" }, { k: "_last", t: "上次出席" },
+  { k: "note", t: "备注" },
+];
+const P_DEFAULT = ["cn", "group", "role", "status", "stage", "poc", "_r4", "_total", "_streak"];
+let pSort = { k: "_total", dir: -1 };
+function initFilters() {
+  fillSelect($("#pGroup"), CONFIG.groups.map(g => ({ v: g, t: g + " 组" })), "所有小组");
+  fillSelect($("#pRole"), CONFIG.roles, "所有身份");
+  fillSelect($("#pStatus"), CONFIG.statuses, "所有定位");
+  fillSelect($("#pStage"), CONFIG.stages, "所有 Stage");
+  fillSelect($("#mGroup"), CONFIG.groups.map(g => ({ v: g, t: g + " 组" })), "所有小组");
+  fillSelect($("#mType"), CONFIG.eventTypes, "所有聚会类型");
+  fillSelect($("#sType"), CONFIG.eventTypes, "所有聚会类型");
+  const f = $("#fPerson");
+  fillSelect(f.group, CONFIG.groups); fillSelect(f.role, CONFIG.roles); fillSelect(f.status, CONFIG.statuses);
+  fillSelect(f.stage, CONFIG.stages); fillSelect(f.ageBand, CONFIG.ageBands);
+  fillSelect($("#fEvent").type, CONFIG.eventTypes);
+  $("#imYear").value = new Date().getFullYear();
+}
+function renderPeople() {
+  const evs = eventsSorted();
+  const cols = P_COLS.filter(c => c.fixed || (prefs.pCols || P_DEFAULT).includes(c.k));
+  const q = $("#pSearch").value.trim().toLowerCase();
+  const fg = $("#pGroup").value, fr = $("#pRole").value, fs = $("#pStatus").value, fst = $("#pStage").value;
+  let rows = db.people.filter(p =>
+    (!q || [p.name, p.cn, p.poc, p.note, p.friendOf].join(" ").toLowerCase().includes(q)) &&
+    (!fg || p.group === fg) && (!fr || p.role === fr) && (!fs || p.status === fs) && (!fst || p.stage === fst));
+  rows = rows.map(p => { const s = personStats(p, evs); return Object.assign({}, p, { _r4: s.r4, _total: s.total, _streak: s.streak, _last: s.lastSeen || "" }); });
+  const k = pSort.k;
+  rows.sort((a, b) => { const x = a[k] ?? -1, y = b[k] ?? -1; return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y))) * pSort.dir; });
+  const cell = (p, c) => {
+    const v = p[c.k];
+    if (c.k === "name") return `<td class="sticky"><a href="#" data-edit="${p.id}">${esc(v)}</a></td>`;
+    if (c.k === "_r4") return `<td class="rate ${v === null ? "" : v < 50 ? "lo" : v >= 75 ? "hi" : ""}">${v === null ? "—" : v + "%"}</td>`;
+    if (c.k === "_streak") return `<td>${v >= 3 ? `<span class="pill care">${v} 次</span>` : v}</td>`;
+    if (c.k === "_last") return `<td>${v ? fmtDate(v) : "—"}</td>`;
+    if (c.k === "stage" && v !== "正常") return `<td><span class="pill ${v === "新朋友" ? "new" : "care"}">${esc(v)}</span></td>`;
+    if (c.k === "note") return `<td style="white-space:normal;min-width:200px">${esc(v)}</td>`;
+    return `<td>${esc(v)}</td>`;
+  };
+  $("#pTable").innerHTML = `<thead><tr>${cols.map(c => `<th data-sort="${c.k}" class="${c.k === "name" ? "sticky" : ""}">${c.t}${pSort.k === c.k ? (pSort.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(p => `<tr>${cols.map(c => cell(p, c)).join("")}</tr>`).join("")}</tbody>`;
+  $("#pFoot").textContent = `显示 ${rows.length} / ${db.people.length} 人`;
+}
+["#pSearch", "#pGroup", "#pRole", "#pStatus", "#pStage"].forEach(s => $(s).addEventListener("input", renderPeople));
+$("#pTable").addEventListener("click", e => {
+  const th = e.target.closest("th[data-sort]");
+  if (th) { const k = th.dataset.sort; pSort = { k, dir: pSort.k === k ? -pSort.dir : (k.startsWith("_") ? -1 : 1) }; renderPeople(); return; }
+  const a = e.target.closest("[data-edit]");
+  if (a) { e.preventDefault(); openPerson(db.people.find(p => p.id === a.dataset.edit)); }
+});
+$("#pAdd").addEventListener("click", () => openPerson(null));
+$("#pCols").addEventListener("click", e => colMenu(e.currentTarget, P_COLS.filter(c => !c.fixed), prefs.pCols || P_DEFAULT, v => { prefs.pCols = v; savePrefs(); renderPeople(); }));
+
+/* 列选择菜单 */
+function colMenu(anchor, cols, current, onChange) {
+  document.querySelectorAll(".menu").forEach(m => m.remove());
+  const m = document.createElement("div"); m.className = "menu";
+  m.innerHTML = cols.map(c => `<label><input type="checkbox" value="${c.k}" ${current.includes(c.k) ? "checked" : ""}> ${c.t}</label>`).join("");
+  const r = anchor.getBoundingClientRect();
+  m.style.top = (r.bottom + window.scrollY + 4) + "px";
+  m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 220)) + "px";
+  document.body.appendChild(m);
+  m.addEventListener("change", () => onChange([...m.querySelectorAll("input:checked")].map(i => i.value)));
+  setTimeout(() => document.addEventListener("click", function off(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener("click", off); } }), 0);
+}
+
+/* ---------- 新朋友 / 编辑 ---------- */
+let editing = null, checkinAfterAdd = false;
+function openPerson(p, fromCheckin = false) {
+  editing = p; checkinAfterAdd = fromCheckin && !p;
+  const f = $("#fPerson"); f.reset();
+  $("#dlgPersonTitle").textContent = p ? "编辑：" + p.name : (fromCheckin ? "新朋友（保存后自动打卡）" : "新朋友");
+  const v = p || { group: CONFIG.groups[0], role: "成员", status: CONFIG.activeStatus, stage: "新朋友", seeker: "No" };
+  for (const k of ["name", "cn", "group", "role", "gender", "ageBand", "seeker", "status", "stage", "friendOf", "poc", "note"]) if (f[k]) f[k].value = v[k] || "";
+  $("#pDelete").classList.toggle("hidden", !p);
+  $("#dlgPerson").showModal();
+  setTimeout(() => f.name.focus(), 50);
+}
+$("#dlgPerson").addEventListener("close", () => {
+  if ($("#dlgPerson").returnValue !== "ok") return;
+  const f = $("#fPerson");
+  const data = {};
+  for (const k of ["name", "cn", "group", "role", "gender", "ageBand", "seeker", "status", "stage", "friendOf", "poc", "note"]) data[k] = f[k].value.trim();
+  if (!data.name) return;
+  if (editing) Object.assign(editing, data);
+  else {
+    const dup = db.people.find(p => p.name.toLowerCase() === data.name.toLowerCase() && (p.cn || "") === (data.cn || ""));
+    if (dup && !confirm(`已经有一位 ${dup.name} ${dup.cn}，还要再加一位吗？`)) return;
+    const n = db.people.reduce((m, p) => Math.max(m, parseInt(p.id.slice(1)) || 0), 0) + 1;
+    const ev = checkinAfterAdd && db.events.find(e => e.id === prefs.ciEvent);
+    const joined = ev && ev.date < today() ? ev.date : today();
+    const np = Object.assign({ id: "P" + String(n).padStart(4, "0"), joined }, data);
+    db.people.push(np);
+    if (checkinAfterAdd && prefs.ciEvent) setPresent(prefs.ciEvent, np.id, true);
+  }
+  save(); toast(editing ? "已保存" : "已添加 " + data.name); render();
+});
+$("#pDelete").addEventListener("click", () => {
+  if (!editing || !confirm(`确定删除 ${editing.name}？他的出席记录也会删除。`)) return;
+  db.people = db.people.filter(p => p !== editing);
+  for (const eid in db.att) delete db.att[eid][editing.id];
+  save(); $("#dlgPerson").close("cancel"); toast("已删除"); render();
+});
+
+/* ---------- 新聚会 ---------- */
+function openEvent() { const f = $("#fEvent"); f.reset(); f.date.value = today(); $("#dlgEvent").showModal(); }
+$("#dlgEvent").addEventListener("close", () => {
+  if ($("#dlgEvent").returnValue !== "ok") return;
+  const f = $("#fEvent");
+  const e = { id: uid("E"), date: f.date.value, type: f.type.value, title: f.title.value.trim() };
+  if (!e.date) return;
+  db.events.push(e); db.att[e.id] = {}; prefs.ciEvent = e.id; save(); savePrefs();
+  toast("已创建 " + eventLabel(e)); render();
+});
+
+/* ---------- 出席表 ---------- */
+const M_INFO = [{ k: "cn", t: "中文名" }, { k: "group", t: "小组" }, { k: "role", t: "身份" }, { k: "status", t: "定位" }, { k: "stage", t: "Stage" }, { k: "_r4", t: "近4次" }, { k: "_total", t: "共出席" }];
+function renderMatrix() {
+  const all = eventsSorted();
+  const ft = $("#mType").value, range = $("#mRange").value;
+  let evs = all.filter(e => !ft || e.type === ft);
+  if (range !== "all") evs = evs.slice(0, +range);
+  const info = M_INFO.filter(c => prefs.mCols.includes(c.k));
+  const q = $("#mSearch").value.trim().toLowerCase(), fg = $("#mGroup").value;
+  const rows = db.people.filter(p => (!q || (p.name + " " + p.cn).toLowerCase().includes(q)) && (!fg || p.group === fg))
+    .map(p => { const s = personStats(p, all); return Object.assign({}, p, { _r4: s.r4 === null ? "—" : s.r4 + "%", _total: s.total }); })
+    .sort((a, b) => a.group.localeCompare(b.group) || b._total - a._total);
+  $("#mTable").innerHTML = `<thead><tr><th class="sticky nosort">名字</th>${info.map(c => `<th class="nosort">${c.t}</th>`).join("")}
+    ${evs.map(e => `<th class="nosort c" title="${esc(e.type)}">${esc(fmtDate(e.date))}<br><span class="muted small">${esc(e.title || e.type)}</span></th>`).join("")}</tr>
+    <tr><th class="sticky nosort muted small">人数</th>${info.map(() => `<th class="nosort"></th>`).join("")}${evs.map(e => `<th class="nosort c small">${countEvent(e.id)}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(p => `<tr><td class="sticky">${esc(p.name)}</td>${info.map(c => `<td>${esc(p[c.k])}</td>`).join("")}
+      ${evs.map(e => `<td class="c"><span class="cell ${present(e.id, p.id) ? "on" : ""}" data-e="${e.id}" data-p="${p.id}">${present(e.id, p.id) ? "✓" : ""}</span></td>`).join("")}</tr>`).join("")}</tbody>`;
+}
+["#mSearch", "#mGroup", "#mType", "#mRange"].forEach(s => $(s).addEventListener("input", renderMatrix));
+$("#mTable").addEventListener("click", e => {
+  const c = e.target.closest(".cell"); if (!c) return;
+  setPresent(c.dataset.e, c.dataset.p, !present(c.dataset.e, c.dataset.p)); renderMatrix();
+});
+$("#mCols").addEventListener("click", e => colMenu(e.currentTarget, M_INFO, prefs.mCols, v => { prefs.mCols = v; savePrefs(); renderMatrix(); }));
+
+/* ---------- 统计 ---------- */
+function renderStats() {
+  const ft = $("#sType").value, range = $("#sRange").value;
+  const all = eventsSorted().filter(e => !ft || e.type === ft);
+  const evs = range === "all" ? all : all.slice(0, +range);
+  const active = db.people.filter(p => p.status === CONFIG.activeStatus);
+  const counts = evs.map(e => countEvent(e.id));
+  const avg = counts.length ? Math.round(counts.reduce((a, b) => a + b, 0) / counts.length) : 0;
+  const newcomers = db.people.filter(p => p.stage === "新朋友").length;
+  const absent = db.people.filter(p => p.status === CONFIG.activeStatus).map(p => ({ p, s: personStats(p, eventsSorted()) })).filter(x => x.s.streak >= 3).sort((a, b) => b.s.streak - a.s.streak);
+  $("#sKpis").innerHTML = [
+    [avg, "平均每场人数"], [counts[0] ?? "—", "最近一场"], [active.length, "在团契人数"], [newcomers, "新朋友"], [absent.length, "连续缺席 ≥3 次"],
+  ].map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  const chron = [...evs].reverse(), max = Math.max(1, ...counts);
+  $("#sBars").innerHTML = chron.map(e => { const n = countEvent(e.id); return `<div class="b" style="height:${n / max * 100}%" title="${esc(eventLabel(e))}：${n} 人"><span>${n}</span></div>`; }).join("");
+  $("#sBarsNote").textContent = chron.length ? `${eventLabel(chron[0])} → ${eventLabel(chron[chron.length - 1])}（鼠标移上去看详情）` : "没有数据";
+  $("#sGroups").innerHTML = CONFIG.groups.map(g => {
+    const ms = active.filter(p => p.group === g); let hit = 0, tot = 0;
+    for (const e of evs) for (const p of ms) if (e.date >= (p.joined || "")) { tot++; if (present(e.id, p.id)) hit++; }
+    const r = pct(hit, tot);
+    return `<div class="hbar"><span class="t">${g} 组（${ms.length}）</span><div class="track"><div class="fill" style="width:${r}%"></div></div><span class="n">${r}%</span></div>`;
+  }).join("");
+  const byType = {};
+  for (const e of evs) (byType[e.type] = byType[e.type] || []).push(countEvent(e.id));
+  const tmax = Math.max(1, ...Object.values(byType).map(a => a.reduce((x, y) => x + y, 0) / a.length));
+  $("#sTypes").innerHTML = Object.entries(byType).map(([t, a]) => { const v = a.reduce((x, y) => x + y, 0) / a.length; return `<div class="hbar"><span class="t">${esc(t)}</span><div class="track"><div class="fill" style="width:${v / tmax * 100}%"></div></div><span class="n">${v.toFixed(1)}</span></div>`; }).join("") || `<div class="muted">没有数据</div>`;
+  $("#sAbsent").innerHTML = `<thead><tr><th class="nosort">名字</th><th class="nosort">小组</th><th class="nosort">连续缺席</th><th class="nosort">上次出席</th><th class="nosort">PoC</th></tr></thead><tbody>` +
+    (absent.map(({ p, s }) => `<tr><td>${esc(p.name)} <span class="muted small">${esc(p.cn)}</span></td><td>${esc(p.group)}</td><td><span class="pill care">${s.streak} 次</span></td><td>${s.lastSeen ? fmtDate(s.lastSeen) : "—"}</td><td>${esc(p.poc)}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">没有</td></tr>`) + `</tbody>`;
+}
+$("#sRange").addEventListener("input", renderStats);
+$("#sType").addEventListener("input", renderStats);
+
+/* ---------- 导出 ---------- */
+function csv(rows) { return "\ufeff" + rows.map(r => r.map(v => { v = String(v ?? ""); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(",")).join("\r\n"); }
+function download(name, text, type = "text/csv") {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type + ";charset=utf-8" }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const PF = ["id", "name", "cn", "group", "role", "seeker", "gender", "ageBand", "status", "stage", "poc", "friendOf", "joined", "note"];
+const PF_T = ["编号", "名字", "中文名", "小组", "身份", "慕道友", "性别", "年龄段", "定位", "Stage", "PoC", "谁带来的", "加入日期", "备注"];
+$("#exPeople").addEventListener("click", () => download(`名单_${today()}.csv`, csv([PF_T, ...db.people.map(p => PF.map(k => p[k]))])));
+$("#exLog").addEventListener("click", () => {
+  const rows = [["日期", "聚会类型", "聚会名称", "编号", "名字", "中文名", "小组"]];
+  for (const e of [...db.events].sort((a, b) => a.date.localeCompare(b.date)))
+    for (const p of db.people) if (present(e.id, p.id)) rows.push([e.date, e.type, e.title, p.id, p.name, p.cn, p.group]);
+  download(`出席流水账_${today()}.csv`, csv(rows));
+});
+$("#exMatrix").addEventListener("click", () => {
+  const evs = eventsSorted();
+  const rows = [[...PF_T.slice(0, 10), "近4次出席率", "共出席", ...evs.map(eventLabel)]];
+  for (const p of db.people) { const s = personStats(p, evs); rows.push([...PF.slice(0, 10).map(k => p[k]), s.r4 === null ? "" : s.r4 + "%", s.total, ...evs.map(e => present(e.id, p.id) ? 1 : "")]); }
+  download(`出席表_${today()}.csv`, csv(rows));
+});
+$("#exJson").addEventListener("click", () => download(`考勤备份_${today()}.json`, JSON.stringify(db, null, 1), "application/json"));
+
+/* ---------- 导入 ---------- */
+function parseCSV(text) {
+  text = text.replace(/^\ufeff/, "");
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+/* 宽表导入：自动找表头行（含“名字/Name”），日期列表头形如 “12/4 查经” */
+function importWide(rows, year) {
+  const hi = rows.findIndex(r => r.some(c => /^(名字|name)$/i.test(c.trim())));
+  if (hi < 0) throw new Error("找不到包含“名字”或“Name”的表头行");
+  const head = rows[hi].map(c => c.trim());
+  const map = { "编号": "id", "名字": "name", "name": "name", "中文名": "cn", "小组": "group", "分组": "group", "身份": "role", "职员": "role",
+    "慕道友": "seeker", "慕道友？": "seeker", "性别": "gender", "年龄段": "ageBand", "age": "ageBand", "定位": "status", "stage": "stage",
+    "poc": "poc", "谁带来的": "friendOf", "朋友是": "friendOf", "加入日期": "joined", "备注": "note" };
+  const dateRe = /^(\d{1,2})\/(\d{1,2})\s*(.*)$/;
+  const dateCols = []; const infoCols = [];
+  head.forEach((h, i) => {
+    const m = h.match(dateRe);
+    if (m) {
+      // 原表从新到旧排列，跨年时月份会变大：遇到月份比上一列大就年份减一
+      dateCols.push({ i, m: +m[1], d: +m[2], title: m[3].trim() });
+    } else if (map[h.toLowerCase()] || map[h]) infoCols.push({ i, k: map[h] || map[h.toLowerCase()] });
+  });
+  // 身份列：原表第一列表头为空但内容是职员/组长；表头写“职员”时也当身份
+  if (!infoCols.some(c => c.k === "role") && head[0] === "") infoCols.push({ i: 0, k: "role" });
+  let y = year, prevM = null;
+  const events = dateCols.map(c => {
+    if (prevM !== null && c.m > prevM + 6) y--; // 从 1 月跳回 12 月
+    prevM = c.m;
+    const date = `${y}-${String(c.m).padStart(2, "0")}-${String(c.d).padStart(2, "0")}`;
+    const type = CONFIG.eventTypes.find(t => c.title.toLowerCase().includes(t.toLowerCase())) || (c.title.includes("经") ? "查经" : "特别聚会");
+    return { col: c.i, ev: { id: uid("E"), date, type, title: CONFIG.eventTypes.includes(c.title) ? "" : c.title } };
+  });
+  const people = [], att = {};
+  events.forEach(x => att[x.ev.id] = {});
+  let n = 0;
+  for (const r of rows.slice(hi + 1)) {
+    const p = {}; infoCols.forEach(c => p[c.k] = (r[c.i] || "").trim());
+    if (!p.name) continue;
+    n++;
+    p.id = p.id || "P" + String(n).padStart(4, "0");
+    p.role = CONFIG.roles.includes(p.role) ? p.role : "成员";
+    p.group = p.group || ""; p.status = p.status || CONFIG.activeStatus; p.stage = p.stage || "正常";
+    if (p.status === "但以理") p.status = CONFIG.activeStatus;
+    if (!CONFIG.ageBands.includes(p.ageBand)) { const a = parseInt(p.ageBand); p.ageBand = isNaN(a) || a > 100 ? "" : a < 25 ? "18-25" : a <= 30 ? "25-30" : "30+"; }
+    p.joined = p.joined || "0000-00-00";
+    people.push(p);
+    events.forEach(x => { const v = (r[x.col] || "").trim(); if (v && v !== "0") att[x.ev.id][p.id] = 1; });
+  }
+  if (!people.length) throw new Error("没有读到任何人");
+  return { version: 1, people, events: events.map(x => x.ev), att };
+}
+$("#imFile").addEventListener("change", async e => {
+  const file = e.target.files[0]; if (!file) return;
+  const text = await file.text();
+  try {
+    let next;
+    if (/\.json$/i.test(file.name) || text.trim().startsWith("{")) {
+      next = JSON.parse(text);
+      if (!next.people || !next.events || !next.att) throw new Error("不是本原型的备份文件");
+    } else next = importWide(parseCSV(text), +$("#imYear").value || new Date().getFullYear());
+    if (!confirm(`读到 ${next.people.length} 人、${next.events.length} 场聚会。导入会替换当前全部数据，继续吗？`)) return;
+    db = next; prefs.ciEvent = null; save(); savePrefs(); toast("导入完成");
+  } catch (err) { alert("导入失败：" + err.message); }
+  finally { e.target.value = ""; }
+});
+$("#resetDemo").addEventListener("click", () => { if (confirm("用新的示例数据替换当前数据？")) { db = demoData(); prefs.ciEvent = null; save(); toast("已重置"); } });
+$("#clearAll").addEventListener("click", () => { if (confirm("清空所有名单和出席记录？")) { db = { version: 1, people: [], events: [], att: {} }; save(); toast("已清空"); } });
+
+/* ---------- 启动 ---------- */
+initFilters();
+save();
+render();
+</script>
+</body>
+</html>
